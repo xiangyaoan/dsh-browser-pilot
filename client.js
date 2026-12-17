@@ -141,6 +141,7 @@ window.__ModuleLoader__.load({
 .bp-dock-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:8px;color:var(--dsw-alias-label-secondary);background:transparent;font:inherit;font-size:12px;line-height:16px;white-space:nowrap;cursor:pointer}
 .bp-dock-btn:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
 .bp-dock-dot{width:6px;height:6px;margin-left:1px;border-radius:50%;background:var(--dsw-alias-state-success-primary)}
+.bp-fallback-note{margin:0;padding:5px 10px;border-top:0.5px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-base);font-size:11px;line-height:16px}
 @media (max-width:900px){.bp-dock-label{display:none}}
 @media (prefers-reduced-motion:reduce){.bp-spinner{animation-duration:2.4s}}
 `;
@@ -877,7 +878,12 @@ window.__ModuleLoader__.load({
           h('span', { className: 'bp-status-title' }, statusTitle),
           h('span', { className: 'bp-status-right' },
             statusRight ? h('span', { className: 'bp-status-text' + (statusProblem ? ' bp-status-error' : '') }, statusRight) : null,
-            h('span', { className: dotClass, 'aria-hidden': true }))));
+            h('span', { className: dotClass, 'aria-hidden': true }))),
+        // On the Web UI (no desktop bridge) say why this is the screenshot
+        // view instead of the native one, so the fallback is never a mystery.
+        !NATIVE_VIEW
+          ? h('p', { className: 'bp-fallback-note', title: T.nativeNoBridge }, T.nativeNoBridge)
+          : null);
     }
 
     return {

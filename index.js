@@ -121,7 +121,6 @@ export function apply(ctx) {
     close: () => usingNative() ? native.close() : legacy.close(),
     captureScreenshot: () => usingNative() ? Promise.resolve(null) : legacy.captureScreenshot(),
     setViewport: (width, height) => usingNative() ? Promise.resolve(native.getState()) : legacy.setViewport(width, height),
-    humanInput: (input) => usingNative() ? Promise.resolve({ ok: true }) : legacy.humanInput(input),
     dispose: () => { native.dispose(); legacy.dispose(); },
   };
   ctx.effect(() => {
@@ -186,8 +185,11 @@ export function apply(ctx) {
           }
           if (route === '/input') {
             if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: 'Method not allowed' }); return; }
+            // The native Desktop view takes human input directly in the webview;
+            // the forwarded-input channel only exists for the screenshot mode.
+            if (usingNative()) { sendJson(res, 409, { ok: false, error: 'Human input is handled natively by the desktop view.' }); return; }
             const body = await readJsonBody(req);
-            const result = await pilot.humanInput(body);
+            const result = await legacy.humanInput(body);
             sendJson(res, 200, result);
             return;
           }

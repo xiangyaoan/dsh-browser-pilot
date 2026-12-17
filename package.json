@@ -2,8 +2,12 @@
   "name": "@local/dsh-browser-pilot",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Lets the agent drive a real Chromium page in the DSH right sidebar using a native Electron webview on Desktop.",
   "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
