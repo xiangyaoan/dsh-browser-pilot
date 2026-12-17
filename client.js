@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/dsh-browser-pilot',
+  id: '@xiangyaoan/dsh-browser-pilot',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({
 
     const API = '/api/browser-pilot';
     const TAB_KIND = 'browser-pilot';
-    const TAB_ID = '@local/dsh-browser-pilot';
+    const TAB_ID = '@xiangyaoan/dsh-browser-pilot';
     const NATIVE_CLIENT_ID = 'bp-' + ((globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function')
       ? globalThis.crypto.randomUUID()
       : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
