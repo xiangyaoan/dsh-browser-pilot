@@ -190,10 +190,13 @@ window.__ModuleLoader__.load({
       if (x < 0 || y < 0 || x > contentWidth || y > contentHeight) return null;
       return { x, y };
     }
-    function WindowIcon({ size }) {
+    /** The same globe DSH's own sidebar browser uses, drawn in the current color. */
+    function GlobeLineIcon({ size }) {
       return h(Svg, { size: size || 16 },
-        h('rect', { x: 3, y: 4.5, width: 18, height: 15, rx: 3 }),
-        h('path', { d: 'M3 9h18M6.2 6.8h.01M8.6 6.8h.01' }));
+        h('circle', { cx: 12, cy: 12, r: 7.5 }),
+        h('path', { d: 'M4.5 12h15' }),
+        h('path', { d: 'M12 19.5c1.7 0 3-3.4 3-7.5s-1.3-7.5-3-7.5' }),
+        h('path', { d: 'M12 19.5c-1.7 0-3-3.4-3-7.5s1.3-7.5 3-7.5' }));
     }
     function GlobeIcon({ size }) {
       return h(Svg, { size: size || 28, fill: 'none' },
@@ -254,7 +257,7 @@ window.__ModuleLoader__.load({
       return h(React.Fragment, null,
         h(StyleTag),
         h('button', { type: 'button', className: 'bp-dock-btn', onClick: open, title: label, 'aria-label': label },
-          h(WindowIcon, { size: 16 }),
+          h(GlobeLineIcon, { size: 16 }),
           h('span', { className: 'bp-dock-label' }, diagnostic ? T.dockLabel + ' !' : T.dockLabel),
           state && state.active ? h('span', { className: 'bp-dock-dot', 'aria-hidden': true }) : null));
     }
