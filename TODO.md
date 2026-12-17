@@ -2,6 +2,12 @@
 
 改进清单。勾选项已完成；未勾选项按优先级排列，欢迎提 PR。
 
+## 发版流程
+
+- **每次发布前递增 `package.json` 的 `version`。** DSH 插件管理器用版本号判断"这是一个包的更新"；版本不变时，用 git URL 重新 `install_bundle` 会返回 `ambiguous-install`，且不会自动重载运行中的插件（需要手动「禁用 → 启用」）。
+- 递增规则按语义化版本：只修 bug 用 patch，加功能用 minor，破坏性变更用 major。
+- 同步更新 `CHANGELOG.md`，并打 git tag（`v1.1.0` 形式），方便回溯。
+
 ## 安全
 
 - [x] 添加 `LICENSE`（MIT）并在 `package.json` 声明 `license`
