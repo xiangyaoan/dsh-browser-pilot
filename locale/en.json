@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Browser Pilot",
+    "description": "Lets the agent drive a real Chromium page in the right sidebar while you watch and interact with it. In DSH Desktop the page is a smooth, native Electron webview that you can click, scroll, and type in directly for logins or verification; the Web fallback uses screenshots with a manual Take over toggle. The browser uses an isolated session and does not touch your everyday profile; popups, new tabs, downloads, and native dialogs are denied or not followed."
+  }
+}

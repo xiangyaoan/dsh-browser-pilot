@@ -1,0 +1,10 @@
+node_modules/
+.cache/
+coverage/
+*.log
+*.tgz
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.tmp-*/
