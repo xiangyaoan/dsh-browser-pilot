@@ -17,7 +17,7 @@
 
 ## 工程质量
 
-- [ ] 包名从 `@local/dsh-browser-pilot` 改为 `@xiangyaoan/dsh-browser-pilot`，同步 `cordis.patch.yml`（会改变插件身份，需重新安装并更新 profile 链接，建议在发布到 npm/插件市场前统一处理）
+- [x] 包名从 `@local/dsh-browser-pilot` 改为 `@xiangyaoan/dsh-browser-pilot`，同步 `cordis.patch.yml`，profile 链接与 bundle 列表已更新
 - [ ] `native-bridge.js` 单元测试（命令队列、超时、客户端替换）
 - [x] GitHub Actions：`node --check` + `normalizeAddress` 测试（`.github/workflows/ci.yml`，需 token 带 `workflow` scope 才能推送）
 - [x] README 安装步骤改为 `git clone` 后 Add plugin
