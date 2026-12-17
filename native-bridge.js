@@ -195,7 +195,14 @@ export class NativePilotGateway {
   receiveResult(clientId, id, result, error) {
     if (clientId !== this.clientId) return { ok: false, error: 'A different native browser client is now active.' };
     const entry = this.pending.get(id);
-    if (!entry) { this.diagnostics.unknownResults += 1; return { ok: false, error: 'Unknown native command.' }; }
+    if (!entry) {
+      // The caller already timed out and dropped this id, but the page state
+      // the panel reports is still true. Absorb it so a slow `open` does not
+      // leave the Host believing the view is blank.
+      this.diagnostics.unknownResults += 1;
+      if (!error && result && result.state) this._applyState(result.state);
+      return { ok: false, error: 'Unknown native command.', absorbed: Boolean(!error && result && result.state) };
+    }
     this.diagnostics.results += 1;
     this.pending.delete(id);
     clearTimeout(entry.timer);

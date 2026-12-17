@@ -335,7 +335,6 @@ window.__ModuleLoader__.load({
         let pollAbort = null;
         let polling = false;
         let lastError = '';
-        const generationAtStart = stateRef.current && Number.isFinite(stateRef.current.generation) ? stateRef.current.generation : 0;
         const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
         const postJson = (path, payload) => apiJson(path, {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
@@ -417,13 +416,22 @@ window.__ModuleLoader__.load({
           switch (method) {
             case 'open': {
               lastError = '';
-              const navigation = webview.loadURL(String(params.url));
-              const settled = Promise.resolve(navigation).then(
-                () => undefined,
-                (error) => { lastError = String(error && error.message || error); emitState(0); },
-              );
-              await Promise.race([settled, sleep(2500)]);
-              await sleep(160);
+              // loadURL settles on did-finish-load or did-fail-load, which is
+              // the real signal that the page is ready. Racing a short timer
+              // used to give up on slow pages and then drop their late result,
+              // leaving the Host thinking the view was still blank.
+              try {
+                await webview.loadURL(String(params.url));
+              } catch (error) {
+                // ERR_ABORTED (-3) is a navigation superseded by another one,
+                // such as a redirect chain; it is not a failure to open.
+                const code = error && error.errno !== undefined ? error.errno : error && error.code;
+                if (code !== -3) {
+                  lastError = String(error && error.message || error);
+                  emitState(0);
+                }
+              }
+              await sleep(200);
               if (lastError) throw new Error(lastError);
               return { ok: true, state: currentState() };
             }
@@ -606,9 +614,13 @@ window.__ModuleLoader__.load({
           webview = null;
           setNativeReady(false);
           if (lease) { try { Promise.resolve(bridge.release(lease)).catch(() => {}); } catch { /* ignore */ } lease = null; }
-          postJson('/native/disconnected', { clientId, generation: generationAtStart }).catch(() => {});
+          const generation = stateRef.current && Number.isFinite(stateRef.current.generation) ? stateRef.current.generation : 0;
+          postJson('/native/disconnected', { clientId, generation }).catch(() => {});
         };
-      }, [active]);
+        // Mount once for the panel's lifetime. Keying this on `active` rebuilt
+        // the webview whenever a page appeared or disappeared, so a command
+        // could navigate one instance while a snapshot read a fresh blank one.
+      }, []);
 
       useEffect(() => {
         if (NATIVE_VIEW) { setFrame(null); setFrameDiag(''); return undefined; }

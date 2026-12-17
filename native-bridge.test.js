@@ -60,3 +60,47 @@ test('status does not claim inactive once a page is showing', async () => {
   assert.equal(status.hasPage, true)
   assert.doesNotMatch(status.message, /not active/)
 })
+
+test('a result that arrives after the caller timed out still updates the page state', async () => {
+  const gateway = harness()
+  // The id was never registered, as happens after an `open` timeout.
+  const reply = gateway.receiveResult('client-a', 999, {
+    ok: true,
+    state: { url: 'http://www.myaifast.cn/', title: '元链通', loading: false },
+  })
+  assert.equal(reply.ok, false)
+  assert.equal(reply.absorbed, true)
+  assert.equal(gateway.getState().url, 'http://www.myaifast.cn/')
+  assert.equal(gateway.getState().active, true)
+})
+
+test('an error result for an unknown id does not touch the state', async () => {
+  const gateway = harness()
+  gateway.receiveState('client-a', { url: 'https://example.com/', title: 'Example Domain' })
+  const reply = gateway.receiveResult('client-a', 999, null, 'boom')
+  assert.equal(reply.absorbed, false)
+  assert.equal(gateway.getState().url, 'https://example.com/')
+})
+
+test('open and the next snapshot target the same view after a page appears', async () => {
+  // Regression: remounting the webview on every `active` flip let `open`
+  // navigate one instance while `snapshot` read a fresh blank one. The bridge
+  // must carry the navigated URL straight through to the next read.
+  const gateway = harness()
+  let current = { url: '', title: '' }
+  gateway._command = async (method, params) => {
+    if (method === 'open') {
+      current = { url: params.url, title: '元链通', loading: false }
+      return { ok: true, state: current }
+    }
+    if (method === 'snapshot') {
+      return { ok: true, value: { url: current.url, title: current.title, viewport: { width: 1093, height: 884 }, scroll: { x: 0, y: 0 }, ready: 'complete', text: '', textLength: 0, elements: [] }, state: current }
+    }
+    return { ok: true, state: current }
+  }
+  await gateway.open('http://www.myaifast.cn/')
+  const snap = await gateway.snapshot()
+  assert.equal(snap.url, 'http://www.myaifast.cn/')
+  assert.match(snap.message, /URL: http:\/\/www\.myaifast\.cn\//)
+  assert.equal(gateway.getState().url, 'http://www.myaifast.cn/')
+})

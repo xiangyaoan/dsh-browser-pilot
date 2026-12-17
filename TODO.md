@@ -14,6 +14,8 @@
 
 - [x] 移除 `index.js` 中 `humanInput` 在 native 模式下的死代码；`/input` 在 native 模式下返回 409
 - [x] 用户手动在面板地址栏打开（或页内点击导航）的页面，agent 也能控制：webview 改为面板可见即挂载，`active` 由真实页面状态决定而非 agent 是否调过 `open`；`status` 不再对已有页面误报"未激活"
+- [x] 慢页面 `open` 不再误判失败：`loadURL` 等到真正的 did-finish-load/did-fail-load，不再 2.5s 竞速放弃；超时后晚到的结果仍被吸收以同步页面状态
+- [x] webview 只在面板生命周期内挂载一次：此前按 `active` 重建导致 `open` 导航旧实例、`snapshot` 读到新空白实例
 - [ ] 截图回退模式的 Chrome 指纹处理（当前只关了 `AutomationControlled`）
 
 ## 工程质量
