@@ -55,6 +55,7 @@ window.__ModuleLoader__.load({
       humanInputLabel: '人工接管输入区：点击画面操作网页，直接键入文字；登录信息只发送给当前浏览器页面。',
       inputFailed: '人工输入发送失败，请重试：',
       nativeStatus: '桌面原生视图 · 可直接点击和输入', nativeHint: 'DSH Desktop 原生 Electron 网页视图：可直接点击、滚动、输入，也可由 AI 操作。',
+      nativeIdleHint: '在上方地址栏输入网址即可开始，也可以让我打开网页。你可以随时自己操作页面。',
       nativeInitFailed: '原生网页视图初始化失败：', nativeNoBridge: '当前界面没有桌面原生浏览器桥接，使用兼容截图视图。',
       nativeRetry: '重新连接原生视图',
     } : {
@@ -77,6 +78,7 @@ window.__ModuleLoader__.load({
       humanInputLabel: 'Human takeover input: click the page to interact and type directly. Keystrokes go only to the current browser page.',
       inputFailed: 'Could not send human input, please retry: ',
       nativeStatus: 'Native desktop view · click and type directly', nativeHint: 'Native Electron web view in DSH Desktop: click, scroll, and type directly, or let the agent operate it.',
+      nativeIdleHint: 'Type an address in the bar above to start, or ask me to open a page. You can operate the page yourself at any time.',
       nativeInitFailed: 'Could not initialize the native web view: ', nativeNoBridge: 'This interface has no desktop browser bridge; using the compatible screenshot view.',
       nativeRetry: 'Reconnect native view',
     };
@@ -142,6 +144,9 @@ window.__ModuleLoader__.load({
 .bp-dock-btn:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
 .bp-dock-dot{width:6px;height:6px;margin-left:1px;border-radius:50%;background:var(--dsw-alias-state-success-primary)}
 .bp-fallback-note{margin:0;padding:5px 10px;border-top:0.5px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-base);font-size:11px;line-height:16px}
+.bp-idle-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;box-sizing:border-box;text-align:center;pointer-events:none;background:var(--dsw-alias-bg-base)}
+.bp-idle-title{font-size:14px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary)}
+.bp-idle-hint{max-width:280px;font-size:12px;line-height:19px;color:var(--dsw-alias-label-secondary)}
 @media (max-width:900px){.bp-dock-label{display:none}}
 @media (prefers-reduced-motion:reduce){.bp-spinner{animation-duration:2.4s}}
 `;
@@ -312,7 +317,10 @@ window.__ModuleLoader__.load({
       }, []);
 
       useEffect(() => {
-        if (!NATIVE_VIEW || !active) { setNativeReady(false); return undefined; }
+        // Native mode mounts the webview whenever the panel is on screen, not
+        // only after the agent opens a page. Without this the view only exists
+        // after an agent `open`, so a user could never type an address first.
+        if (!NATIVE_VIEW) { setNativeReady(false); return undefined; }
         const host = nativeHostRef.current;
         if (!host) { setNativeReady(false); return undefined; }
         const bridge = NATIVE_BRIDGE;
@@ -855,7 +863,10 @@ window.__ModuleLoader__.load({
             title: takeover ? T.takeoverTitleOn : T.takeoverTitleOff,
             disabled: !active || !hasFrame, onClick: toggleTakeover,
           }, takeover ? T.takeoverOn : T.takeoverOff) : null),
-        !active
+        // Native mode always draws the stage so the webview stays mounted and a
+        // user can navigate by hand; the idle hint overlays it instead of
+        // replacing it. The screenshot mode keeps the old empty state.
+        !NATIVE_VIEW && !active
           ? h('div', { className: 'bp-empty' },
               h('div', { className: 'bp-empty-icon' }, h(GlobeIcon, { size: 28 })),
               h('div', { className: 'bp-empty-title' }, emptyTitle),
@@ -864,6 +875,12 @@ window.__ModuleLoader__.load({
               emptyError ? h('div', { className: 'bp-empty-error' }, emptyError) : null)
           : h('div', { className: 'bp-stage' + (!NATIVE_VIEW && takeover ? ' bp-stage-takeover' : ''), ref: stageRef },
               NATIVE_VIEW ? h('div', { ref: nativeHostRef, className: 'bp-native-host' }) : null,
+              NATIVE_VIEW && !active
+                ? h('div', { className: 'bp-idle-overlay' },
+                    h('div', { className: 'bp-idle-title' }, emptyTitle),
+                    h('div', { className: 'bp-idle-hint' }, T.nativeIdleHint),
+                    emptyError ? h('div', { className: 'bp-empty-error' }, emptyError) : null)
+                : null,
               !NATIVE_VIEW && frame ? h('img', { ref: imgRef, className: 'bp-frame', src: frame, alt: title || T.frameAlt, title: takeover ? T.humanInputLabel : T.watchHint, draggable: false }) : null,
               !NATIVE_VIEW && frame && takeover ? h('textarea', {
                 ref: inputRef, className: 'bp-human-input', rows: 1, wrap: 'off',

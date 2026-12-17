@@ -59,6 +59,12 @@ export class NativePilotGateway {
   _applyState(incoming) {
     const fields = stateFields(incoming);
     if (Object.keys(fields).length === 0) return;
+    // The panel reports state for a mounted webview, so a report that carries
+    // a real page (or an explicit loading flag) means the view exists. This is
+    // what makes a page the user navigated to by hand controllable: `active`
+    // tracks the webview, not whether the agent called `open` itself.
+    if (typeof fields.url === 'string' && fields.url !== '') fields.active = true;
+    else if (fields.loading === true) fields.active = true;
     this._mark(fields);
   }
 
@@ -225,7 +231,7 @@ export class NativePilotGateway {
     const url = normalizeAddress(address);
     if (announce) this.generation += 1;
     this._mark({
-      active: true, url, title: '', loading: true, canGoBack: false, canGoForward: false,
+      url, title: '', loading: true, canGoBack: false, canGoForward: false,
       error: '', lastAction: 'open', updatedAt: Date.now(),
     });
     try {
@@ -369,10 +375,14 @@ export class NativePilotGateway {
 
   status() {
     const state = this.getState();
-    if (!state.active) {
-      return this._result('status', 'Browser Pilot is not active. Call browser_pilot with action "open" to launch the native browser view.');
+    if (!this.isAvailable()) {
+      return this._result('status', 'Browser Pilot is not active. Open the Browser Pilot tab in the right sidebar, or call browser_pilot with action "open".');
     }
-    return this._result('status', `Browser Pilot is active in the desktop-native Electron view (no screenshot polling).\nTitle: ${state.title || '(untitled)'}\nURL: ${state.url}\nViewport: ${state.viewport.width}x${state.viewport.height}\nConnected: ${state.connected ? 'yes' : 'waiting for the right-sidebar view'}\nGeneration: ${state.generation}\nBridge: polls=${this.diagnostics.polls}, results=${this.diagnostics.results}, replaced=${this.diagnostics.replacedWaiters}, unknown=${this.diagnostics.unknownResults}, timeouts=${this.diagnostics.timeouts}${this.diagnostics.lastTimeout ? ' (last: ' + this.diagnostics.lastTimeout + ')' : ''}`, { native: true });
+    const hasPage = state.url !== '' || state.title !== '';
+    const head = hasPage
+      ? `Browser Pilot is active in the desktop-native Electron view (no screenshot polling). The page is controllable whether the agent or the user navigated to it.`
+      : `The native view is connected but shows no page yet (blank). Call browser_pilot with action "open", or type an address in the panel, to load one.`;
+    return this._result('status', `${head}\nTitle: ${state.title || '(untitled)'}\nURL: ${state.url || '(blank)'}\nViewport: ${state.viewport.width}x${state.viewport.height}\nConnected: ${state.connected ? 'yes' : 'waiting for the right-sidebar view'}\nGeneration: ${state.generation}\nBridge: polls=${this.diagnostics.polls}, results=${this.diagnostics.results}, replaced=${this.diagnostics.replacedWaiters}, unknown=${this.diagnostics.unknownResults}, timeouts=${this.diagnostics.timeouts}${this.diagnostics.lastTimeout ? ' (last: ' + this.diagnostics.lastTimeout + ')' : ''}`, { native: true, hasPage });
   }
 
   close() {

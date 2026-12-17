@@ -35,3 +35,5 @@ jobs:
             if (bad) { console.error(bad + ' case(s) failed'); process.exit(1); }
             console.log('normalizeAddress: ' + cases.length + ' cases pass');
           "
+      - name: Native bridge tests
+        run: node --test native-bridge.test.js

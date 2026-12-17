@@ -13,6 +13,7 @@
 ## 健壮性
 
 - [x] 移除 `index.js` 中 `humanInput` 在 native 模式下的死代码；`/input` 在 native 模式下返回 409
+- [x] 用户手动在面板地址栏打开（或页内点击导航）的页面，agent 也能控制：webview 改为面板可见即挂载，`active` 由真实页面状态决定而非 agent 是否调过 `open`；`status` 不再对已有页面误报"未激活"
 - [ ] 截图回退模式的 Chrome 指纹处理（当前只关了 `AutomationControlled`）
 
 ## 工程质量
